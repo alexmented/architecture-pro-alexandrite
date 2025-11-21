@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  # Сервис A (Калькулятор)
+  service-a:
+    build:
+      context: ./services/service-a
+    ports:
+      - "8081:8080" # Маппим на порт 8081, чтобы не было конфликтов
+    environment:
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - jaeger
+      - service-b
+
+  # Сервис B (Заказы)
+  service-b:
+    build:
+      context: ./services/service-b
+    # Порт не публикуем наружу, так как его вызывает только service-a
+    environment:
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - jaeger
+
+  # Jaeger All-in-One
+  jaeger:
+    image: jaegertracing/all-in-one:1.51.0 # Используем ту же версию, что и в k8s
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "14268:14268" # HTTP Collector
